@@ -28,6 +28,10 @@ use Flow\Formatter\TopicFormatter;
 use Flow\Formatter\TopicListFormatter;
 use Flow\Import\ArchiveNameHelper;
 use Flow\Import\OptInController;
+use Flow\Model\TopicListEntry;
+use Flow\Model\URLReference;
+use Flow\Model\WikiReference;
+use Flow\Model\Workflow;
 use Flow\Notifications\Controller as NotificationsController;
 use Flow\OccupationController;
 use Flow\Parsoid\ContentFixer;
@@ -67,24 +71,23 @@ use Psr\Log\LoggerInterface;
  * @phpcs-require-sorted-array
  */
 return [
-	'FlowActions' => static function ( \MediaWiki\MediaWikiServices $services ): FlowActions {
+	'FlowActions' => static function ( MediaWikiServices $services ): FlowActions {
 		// Flow configuration
 		return new FlowActions(
 			require __DIR__ . '/../FlowActions.php'
 		);
 	},
 
-	'FlowCache' => static function ( \MediaWiki\MediaWikiServices $services ): FlowObjectCache {
+	'FlowCache' => static function ( MediaWikiServices $services ): FlowObjectCache {
 		// New storage implementation
 		return new FlowObjectCache(
 			$services->getMainWANObjectCache(),
-			$services->getService( 'FlowDbFactory' ),
 			$services->getMainConfig()->get( 'FlowCacheTime' )
 		);
 	},
 
 	'FlowCategoryViewerFormatter' => static function (
-		\MediaWiki\MediaWikiServices $services
+		MediaWikiServices $services
 	): CategoryViewerFormatter {
 		return new CategoryViewerFormatter(
 			$services->getService( 'FlowPermissions' )
@@ -92,7 +95,7 @@ return [
 	},
 
 	'FlowChangesListFormatter' => static function (
-		\MediaWiki\MediaWikiServices $services
+		MediaWikiServices $services
 	): ChangesListFormatter {
 		return new ChangesListFormatter(
 			$services->getService( 'FlowPermissions' ),
@@ -101,7 +104,7 @@ return [
 	},
 
 	'FlowCheckUserFormatter' => static function (
-		\MediaWiki\MediaWikiServices $services
+		MediaWikiServices $services
 	): CheckUserFormatter {
 		return new CheckUserFormatter(
 			$services->getService( 'FlowPermissions' ),
@@ -110,7 +113,7 @@ return [
 	},
 
 	'FlowContributionsFormatter' => static function (
-		\MediaWiki\MediaWikiServices $services
+		MediaWikiServices $services
 	): ContributionsFormatter {
 		return new ContributionsFormatter(
 			$services->getService( 'FlowPermissions' ),
@@ -118,33 +121,34 @@ return [
 		);
 	},
 
-	'FlowDbFactory' => static function ( \MediaWiki\MediaWikiServices $services ): DbFactory {
+	'FlowDbFactory' => static function ( MediaWikiServices $services ): DbFactory {
 		// Always returns the correct database for flow storage
 		$config = $services->getMainConfig();
 		return new DbFactory(
+			$services->getDBLoadBalancerFactory(),
 			$config->get( 'FlowDefaultWikiDb' ),
 			$config->get( 'FlowCluster' )
 		);
 	},
 
-	'FlowDefaultLogger' => static function ( \MediaWiki\MediaWikiServices $services ): LoggerInterface {
+	'FlowDefaultLogger' => static function ( MediaWikiServices $services ): LoggerInterface {
 		return LoggerFactory::getInstance( 'Flow' );
 	},
 
-	'FlowDeferredQueue' => static function ( \MediaWiki\MediaWikiServices $services ): SplQueue {
+	'FlowDeferredQueue' => static function ( MediaWikiServices $services ): SplQueue {
 		// Queue of callbacks to run by DeferredUpdates, but only
 		// on successful commit
 		return new SplQueue;
 	},
 
-	'FlowEditCountListener' => static function ( \MediaWiki\MediaWikiServices $services ): EditCountListener {
+	'FlowEditCountListener' => static function ( MediaWikiServices $services ): EditCountListener {
 		return new EditCountListener(
 			$services->getService( 'FlowActions' )
 		);
 	},
 
 	'FlowFeedItemFormatter' => static function (
-		\MediaWiki\MediaWikiServices $services
+		MediaWikiServices $services
 	): FeedItemFormatter {
 		return new FeedItemFormatter(
 			$services->getService( 'FlowPermissions' ),
@@ -153,7 +157,7 @@ return [
 	},
 
 	'FlowIRCLineUrlFormatter' => static function (
-		\MediaWiki\MediaWikiServices $services
+		MediaWikiServices $services
 	): IRCLineUrlFormatter {
 		return new IRCLineUrlFormatter(
 			$services->getService( 'FlowPermissions' ),
@@ -162,7 +166,7 @@ return [
 	},
 
 	'FlowNotificationsController' => static function (
-		\MediaWiki\MediaWikiServices $services
+		MediaWikiServices $services
 	): NotificationsController {
 		return new NotificationsController(
 			new ServiceOptions( NotificationsController::CONSTRUCTOR_OPTIONS, $services->getMainConfig() ),
@@ -172,7 +176,7 @@ return [
 	},
 
 	'FlowOptInController' => static function (
-		\MediaWiki\MediaWikiServices $services
+		MediaWikiServices $services
 	): OptInController {
 		/** @var OccupationController $occupationController */
 		$occupationController = $services->getService( 'FlowTalkpageManager' );
@@ -186,14 +190,14 @@ return [
 		);
 	},
 
-	'FlowPermissions' => static function ( \MediaWiki\MediaWikiServices $services ): RevisionActionPermissions {
+	'FlowPermissions' => static function ( MediaWikiServices $services ): RevisionActionPermissions {
 		return new RevisionActionPermissions(
 			$services->getService( 'FlowActions' ),
 			$services->getService( 'FlowUser' )
 		);
 	},
 
-	'FlowPostRevisionStorage' => static function ( \MediaWiki\MediaWikiServices $services ): PostRevisionStorage {
+	'FlowPostRevisionStorage' => static function ( MediaWikiServices $services ): PostRevisionStorage {
 		return new PostRevisionStorage(
 			$services->getService( 'FlowDbFactory' ),
 			$services->getMainConfig()->get( 'FlowExternalStore' ),
@@ -202,7 +206,7 @@ return [
 	},
 
 	'FlowPostRevisionTopicHistoryStorage' => static function (
-		\MediaWiki\MediaWikiServices $services
+		MediaWikiServices $services
 	): PostRevisionTopicHistoryStorage {
 		return new PostRevisionTopicHistoryStorage(
 			$services->getService( 'FlowPostRevisionStorage' ),
@@ -211,7 +215,7 @@ return [
 	},
 
 	'FlowRevisionDiffViewFormatter' => static function (
-		\MediaWiki\MediaWikiServices $services
+		MediaWikiServices $services
 	): RevisionDiffViewFormatter {
 		return new RevisionDiffViewFormatter(
 			$services->getService( 'FlowRevisionViewFormatter' ),
@@ -220,7 +224,7 @@ return [
 	},
 
 	'FlowRevisionFormatterFactory' => static function (
-		\MediaWiki\MediaWikiServices $services
+		MediaWikiServices $services
 	): RevisionFormatterFactory {
 		global $wgFlowMaxThreadingDepth;
 
@@ -234,7 +238,7 @@ return [
 	},
 
 	'FlowRevisionUndoViewFormatter' => static function (
-		\MediaWiki\MediaWikiServices $services
+		MediaWikiServices $services
 	): RevisionUndoViewFormatter {
 		return new RevisionUndoViewFormatter(
 			$services->getService( 'FlowRevisionViewFormatter' )
@@ -242,7 +246,7 @@ return [
 	},
 
 	'FlowRevisionViewFormatter' => static function (
-		\MediaWiki\MediaWikiServices $services
+		MediaWikiServices $services
 	): RevisionViewFormatter {
 		return new RevisionViewFormatter(
 			$services->getService( 'FlowUrlGenerator' ),
@@ -250,7 +254,7 @@ return [
 		);
 	},
 
-	'FlowStorage.TopicList' => static function ( \MediaWiki\MediaWikiServices $services ): ObjectManager {
+	'FlowStorage.TopicList' => static function ( MediaWikiServices $services ): ObjectManager {
 		// Lookup from topic_id to its owning board id
 		$topicListPrimaryIndex = new UniqueFeatureIndex(
 			$services->getService( 'FlowCache' ),
@@ -282,7 +286,7 @@ return [
 		);
 	},
 
-	'FlowStorage.TopicList.Backend' => static function ( \MediaWiki\MediaWikiServices $services ): TopicListStorage {
+	'FlowStorage.TopicList.Backend' => static function ( MediaWikiServices $services ): TopicListStorage {
 		return new TopicListStorage(
 			// factory and table
 			$services->getService( 'FlowDbFactory' ),
@@ -291,7 +295,7 @@ return [
 		);
 	},
 
-	'FlowStorage.TopicList.LastUpdatedIndex' => static function ( \MediaWiki\MediaWikiServices $services ): TopKIndex {
+	'FlowStorage.TopicList.LastUpdatedIndex' => static function ( MediaWikiServices $services ): TopKIndex {
 		// In reverse order by topic last_updated
 		return new TopKIndex(
 			$services->getService( 'FlowCache' ),
@@ -306,17 +310,17 @@ return [
 		);
 	},
 
-	'FlowStorage.TopicList.Mapper' => static function ( \MediaWiki\MediaWikiServices $services ): BasicObjectMapper {
+	'FlowStorage.TopicList.Mapper' => static function ( MediaWikiServices $services ): BasicObjectMapper {
 		// Must be BasicObjectMapper, due to variance in when
 		// we have workflow_last_update_timestamp
 		return BasicObjectMapper::model(
-			\Flow\Model\TopicListEntry::class
+			TopicListEntry::class
 		);
 	},
 
-	'FlowStorage.UrlReference' => static function ( \MediaWiki\MediaWikiServices $services ): ObjectManager {
+	'FlowStorage.UrlReference' => static function ( MediaWikiServices $services ): ObjectManager {
 		$urlReferenceMapper = BasicObjectMapper::model(
-			\Flow\Model\URLReference::class
+			URLReference::class
 		);
 		$urlReferenceBackend = new BasicDbStorage(
 			// factory and table
@@ -374,9 +378,9 @@ return [
 		);
 	},
 
-	'FlowStorage.WikiReference' => static function ( \MediaWiki\MediaWikiServices $services ): ObjectManager {
+	'FlowStorage.WikiReference' => static function ( MediaWikiServices $services ): ObjectManager {
 		$wikiReferenceMapper = BasicObjectMapper::model(
-			\Flow\Model\WikiReference::class
+			WikiReference::class
 		);
 		$wikiReferenceBackend = new BasicDbStorage(
 			$services->getService( 'FlowDbFactory' ),
@@ -435,26 +439,26 @@ return [
 	},
 
 	'FlowStorage.WorkflowMapper' => static function (
-		\MediaWiki\MediaWikiServices $services
+		MediaWikiServices $services
 	): CachingObjectMapper {
 		return CachingObjectMapper::model(
-			\Flow\Model\Workflow::class,
+			Workflow::class,
 			[ 'workflow_id' ]
 		);
 	},
 
-	'FlowTalkpageManager' => static function ( \MediaWiki\MediaWikiServices $services ): OccupationController {
+	'FlowTalkpageManager' => static function ( MediaWikiServices $services ): OccupationController {
 		return new TalkpageManager( $services->getUserGroupManager() );
 	},
 
-	'FlowTemplateHandler' => static function ( \MediaWiki\MediaWikiServices $services ): TemplateHelper {
+	'FlowTemplateHandler' => static function ( MediaWikiServices $services ): TemplateHelper {
 		return new TemplateHelper(
 			__DIR__ . '/../handlebars',
 			$services->getMainConfig()->get( 'FlowServerCompileTemplates' )
 		);
 	},
 
-	'FlowTemplating' => static function ( \MediaWiki\MediaWikiServices $services ): Templating {
+	'FlowTemplating' => static function ( MediaWikiServices $services ): Templating {
 		global $wgArticlePath;
 
 		$wikiLinkFixer = new WikiLinkFixer(
@@ -478,7 +482,7 @@ return [
 	},
 
 	'FlowTocTopicListFormatter' => static function (
-		\MediaWiki\MediaWikiServices $services
+		MediaWikiServices $services
 	): TocTopicListFormatter {
 		return new TocTopicListFormatter(
 			$services->getService( 'FlowTemplating' )
@@ -486,7 +490,7 @@ return [
 	},
 
 	'FlowTopicFormatter' => static function (
-		\MediaWiki\MediaWikiServices $services
+		MediaWikiServices $services
 	): TopicFormatter {
 		return new TopicFormatter(
 			$services->getService( 'FlowUrlGenerator' ),
@@ -495,7 +499,7 @@ return [
 	},
 
 	'FlowTopicListFormatter' => static function (
-		\MediaWiki\MediaWikiServices $services
+		MediaWikiServices $services
 	): TopicListFormatter {
 		return new TopicListFormatter(
 			$services->getService( 'FlowUrlGenerator' ),
@@ -503,7 +507,7 @@ return [
 		);
 	},
 
-	'FlowTreeRepository' => static function ( \MediaWiki\MediaWikiServices $services ): TreeRepository {
+	'FlowTreeRepository' => static function ( MediaWikiServices $services ): TreeRepository {
 		// Database Access Layer external from main implementation
 		return new TreeRepository(
 			$services->getService( 'FlowDbFactory' ),
@@ -511,13 +515,13 @@ return [
 		);
 	},
 
-	'FlowUrlGenerator' => static function ( \MediaWiki\MediaWikiServices $services ): UrlGenerator {
+	'FlowUrlGenerator' => static function ( MediaWikiServices $services ): UrlGenerator {
 		return new UrlGenerator(
 			$services->getService( 'FlowStorage.WorkflowMapper' )
 		);
 	},
 
-	'FlowUser' => static function ( \MediaWiki\MediaWikiServices $services ): User {
+	'FlowUser' => static function ( MediaWikiServices $services ): User {
 		if ( defined( 'RUN_MAINTENANCE_IF_MAIN' ) ) {
 			return new User;
 		} else {
@@ -525,7 +529,7 @@ return [
 		}
 	},
 
-	'FlowUserNameRepository' => static function ( \MediaWiki\MediaWikiServices $services ): UserNameBatch {
+	'FlowUserNameRepository' => static function ( MediaWikiServices $services ): UserNameBatch {
 		return new UserNameBatch(
 			new OneStepUserNameQuery(
 				$services->getService( 'FlowDbFactory' ),
@@ -534,8 +538,8 @@ return [
 		);
 	},
 
-	'FlowWatchedTopicItems' => static function ( \MediaWiki\MediaWikiServices $services ): WatchedTopicItems {
-		return new Flow\WatchedTopicItems(
+	'FlowWatchedTopicItems' => static function ( MediaWikiServices $services ): WatchedTopicItems {
+		return new WatchedTopicItems(
 			$services->getService( 'FlowUser' ),
 			$services->getConnectionProvider()->getReplicaDatabase()
 		);

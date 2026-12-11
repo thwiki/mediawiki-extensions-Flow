@@ -1,5 +1,4 @@
 <?php
-use MediaWiki\MediaWikiServices;
 /**
  * Maintenance script to apply LQT porting fixes from a JSON file. (T397426)
  * Usage: php implementLqtFixes.php [--dryrun] < fixes.json
@@ -34,7 +33,7 @@ class ImplementLqtFixes extends Maintenance {
 		}
 
 		// Use FlowTalkpageManager user for edits, as in convertLqtPageOnLocalWiki.php
-		$occupationController = \MediaWikiServices::getInstance()->getService( 'FlowTalkpageManager' );
+		$occupationController = $this->getServiceContainer()->getService( 'FlowTalkpageManager' );
 		$user = $occupationController->getTalkpageManager();
 		$summary = 'Automated LQT porting fix';
 
@@ -44,13 +43,13 @@ class ImplementLqtFixes extends Maintenance {
 			$content = $proposal['content'];
 			$pageId = intval( $proposal['id'] );
 
-			$title = \MediaWiki\Title\Title::newFromText( $titleText );
+			$title = Title::newFromText( $titleText );
 			if ( !$title || !$title->exists() ) {
 				$this->output( "!!! Skipping: $titleText (page does not exist)\n" );
 				continue;
 			}
 
-			$wikiPage = \MediaWikiServices::getInstance()
+			$wikiPage = $this->getServiceContainer()
 				->getWikiPageFactory()
 				->newFromTitle( $title );
 			$dbPageId = $wikiPage->getId();
